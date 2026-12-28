@@ -1,0 +1,35 @@
+name: Install packages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  install:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15, ubuntu-24.04]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    steps:
+      - uses: Homebrew/actions/setup-homebrew@8cb84bb24421587dec8b6428eaff69339e71b29c
+        with:
+          stable: true
+      - name: Install and test the terminal pair
+        run: |
+          brew install --formula gloridifice/tap/e-agent-tui
+          brew test gloridifice/tap/e-agent-tui
+          e --help
+          e-server --help
+      - name: Install Desktop without replacing either CLI
+        if: runner.os == 'macOS'
+        run: |
+          brew install --cask gloridifice/tap/e-agent
+          app='/Applications/e Desktop.app/Contents/MacOS'
+          for exe in e e-server e-desktop; do test -x "$app/$exe"; done
+          brew uninstall --cask gloridifice/tap/e-agent
+          e --help
+          e-server --help
+      - run: brew uninstall --formula gloridifice/tap/e-agent-tui
